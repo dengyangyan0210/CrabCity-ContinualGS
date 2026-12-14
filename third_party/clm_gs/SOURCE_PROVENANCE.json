@@ -1,0 +1,35 @@
+{
+  "upstream": "https://github.com/nyu-systems/CLM-GS",
+  "copied_from": "https://github.com/nyu-systems/CLM-GS",
+  "git_head": "1119a10198b8398a81d4fcad0d5d407f8a330543",
+  "source_tracked_modifications": [
+    ".gitmodules",
+    "arguments/__init__.py",
+    "scene/__init__.py",
+    "scene/cameras.py",
+    "scene/dataset_readers.py",
+    "strategies/base_engine.py",
+    "strategies/no_offload/engine.py",
+    "train.py",
+    "utils/camera_utils.py"
+  ],
+  "snapshot_note": "Copies current source files including existing explicit train/eval list support; excludes Git metadata, logs and build caches.",
+  "core_files_sha256": {
+    "train.py": "499fb12048f8543f8c295e3a3946790eb8f8bd4d401f0c99b12a1bef7099bab7",
+    "optimizer.py": "e6da2b8bef0b64080c80dd9b0bded431c33258d1b934a31647ddfbf506c17a8f",
+    "densification.py": "c5a08b74e1c823a44be0afb3ff37db48757c6f4d91f03259ccb019b6553ec073",
+    "arguments/__init__.py": "befeb098f7efbdbeae981d284b9b9e0d0095d2f56627f23fbb5e183f46d1b417",
+    "scene/__init__.py": "d72243a5f1619458f818812ced82235742c80988bb7be97eff5398c6edf050d4",
+    "scene/dataset_readers.py": "38a08019c8b1fb7a5a1a22a740f31e0c85372a9dc432632011daf8dc8565ce40",
+    "strategies/clm_offload/engine.py": "7ff527816a4b0f25a958c77f486641968a0e80bf3d239ef631474577bbe99857",
+    "strategies/clm_offload/gaussian_model.py": "9c1edadc0f0429acbb7bcaff83ef83a612af4032966a33580f0ceb491d57dd02"
+  },
+  "local_changes": [
+    {
+      "date": "2026-10-21",
+      "file": "scene/__init__.py",
+      "reason": "Restore scene scale and visibility sidecar for tensor-initialized UPDATE training; no change to SfM initialization, loss, optimizer or densification algorithms.",
+      "sha256_after_change": "2c4adcea342e6f1ddfcb761041f7dd128a418288d1715619fae3c65424654ce1"
+    }
+  ]
+}

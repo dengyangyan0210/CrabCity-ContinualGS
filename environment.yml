@@ -1,0 +1,24 @@
+name: continual_gs
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pytorch>=2.4.0
+  - torchvision
+  - pytorch-cuda=12.1
+  - numpy>=1.26
+  - scipy>=1.11
+  - pillow>=10.0
+  - ninja
+  - pip
+  - pip:
+      - gsplat>=1.4.0
+      - triton>=3.0.0
+      - lpips>=0.1.4
+      - open3d>=0.18.0
+      - trimesh>=4.0.0
+      - plyfile>=1.0.3
+      - tqdm>=4.66.0
+      - huggingface_hub>=0.24.0

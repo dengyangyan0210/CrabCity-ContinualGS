@@ -1,0 +1,395 @@
+{
+  "project": "CrabCity-ContinualGS",
+  "github_url": "https://github.com/dengyangyan0210/CrabCity-ContinualGS",
+  "huggingface_dataset_url": "https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS",
+  "huggingface_checkpoints_url": "https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints",
+  "coordinate_frame": {
+    "crs": "EPSG:32651 (WGS84 / UTM Zone 51N, metric local origin)",
+    "lidar_to_sfm_eval_transform": "Identity_4x4 (Native Pre-Aligned Metric Frame, T = I)",
+    "image_downscale_factor": 4,
+    "typical_resolution": "1320 x 989 (from 5280 x 3956 DJI oblique/nadir survey)"
+  },
+  "default_method_config": {
+    "stage1_depth_modulation": "4D Manifold Bilateral Scale Modulation [Gx=44, Gy=33, Gd=16, Gl=8]",
+    "stage2_deficit_seeding": "Exact Beer-Lambert Volumetric Occupancy Deficit (D_occ, 300k seeds)",
+    "stage3_plasticity_gate": "5-D Fisher Information Plasticity Network (1,291 params, lambda_stab=0.80, tau_ent=0.20)",
+    "stage3_stitching": "Cross-Session Co-Visibility Multi-View LNCC Stitching",
+    "stage4_appearance": "Chrono-Solar Dual-Scale (2.5m Coarse + 0.35m Fine) Solid Surface-Voxel Jensen MM + Closed-Form f_0 Purification (5 passes)",
+    "primary_exposure_budget": 30000,
+    "base_replay_ratio_pct": 25.0
+  },
+  "scenes": [
+    {
+      "name": "Gymnasium",
+      "display_name": "Gymnasium",
+      "splits": {
+        "base_train": 1448,
+        "update_train": 430,
+        "base_eval": 181,
+        "update_eval": 54,
+        "total_images": 2113
+      },
+      "coverage": {
+        "base_dsm_km2": 1.331,
+        "update_dsm_km2": 0.813,
+        "new_dsm_km2": 0.073,
+        "new_dsm_pct": 9.01,
+        "shared_sparse_pct": 36.63,
+        "new_sparse_pct": 63.37
+      },
+      "tau_meters": 0.3446,
+      "dataset_size_gib": {
+        "aligned_source": 0.59,
+        "images_4": 2.39,
+        "depth_gt_lidar_sfm": 10.42,
+        "total": 13.4
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "Gymnasium_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "Gymnasium_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "Gymnasium_initial_100k.tar.gz",
+        "continual_30k_ckpt": "Gymnasium_continual_fisher080_chrono_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 25.86,
+        "ckpt_gib": 10.0,
+        "B_PSNR": 27.0,
+        "U_PSNR": 19.35,
+        "Overall_PSNR": 25.24,
+        "Overall_SSIM": 0.823,
+        "Overall_LPIPS": 0.259,
+        "Full_Mesh_F1_pct": 53.78,
+        "UpdateROI_Mesh_F1_pct": 52.51,
+        "B_MAE_m": 1.737,
+        "U_MAE_m": 3.209
+      },
+      "continual_30k_metrics": {
+        "variant": "5-D Fisher NSP-Net (lambda=0.80) + 4D-Mod Seeding + Chrono-Solar",
+        "gaussians_M": 26.39,
+        "ckpt_tensors_gib": 5.8,
+        "chrono_pyramid_gib": 6.02,
+        "B_PSNR": 28.27,
+        "U_PSNR": 26.51,
+        "U_Shared_PSNR": 27.36,
+        "U_Pure_PSNR": 25.92,
+        "Overall_PSNR": 27.87,
+        "Overall_SSIM": 0.885,
+        "Overall_LPIPS": 0.207,
+        "Full_Mesh_F1_pct": 57.08,
+        "UpdateROI_Mesh_F1_pct": 60.83,
+        "B_MAE_m": 1.643,
+        "U_MAE_m": 2.282
+      }
+    },
+    {
+      "name": "OfficeBuilding",
+      "display_name": "OfficeBuilding",
+      "splits": {
+        "base_train": 948,
+        "update_train": 176,
+        "base_eval": 119,
+        "update_eval": 22,
+        "total_images": 1265
+      },
+      "coverage": {
+        "base_dsm_km2": 1.056,
+        "update_dsm_km2": 0.435,
+        "new_dsm_km2": 0.024,
+        "new_dsm_pct": 5.51,
+        "shared_sparse_pct": 31.09,
+        "new_sparse_pct": 68.91
+      },
+      "tau_meters": 0.342,
+      "dataset_size_gib": {
+        "aligned_source": 0.38,
+        "images_4": 1.44,
+        "depth_gt_lidar_sfm": 6.18,
+        "total": 8.0
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "OfficeBuilding_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "OfficeBuilding_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "OfficeBuilding_initial_100k.tar.gz",
+        "continual_30k_ckpt": "OfficeBuilding_continual_full_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 21.17,
+        "ckpt_gib": 4.65,
+        "B_PSNR": 29.26,
+        "U_PSNR": 22.1,
+        "Overall_PSNR": 28.14,
+        "Overall_SSIM": 0.861,
+        "Overall_LPIPS": 0.214,
+        "Full_Mesh_F1_pct": 49.73,
+        "UpdateROI_Mesh_F1_pct": 53.23,
+        "B_MAE_m": 1.32,
+        "U_MAE_m": 1.817
+      },
+      "continual_30k_metrics": {
+        "variant": "Full ContinualGS + Chrono-Solar (30k)",
+        "gaussians_M": 23.52,
+        "ckpt_tensors_gib": 5.17,
+        "chrono_pyramid_gib": 4.37,
+        "B_PSNR": 30.14,
+        "U_PSNR": 29.64,
+        "U_Shared_PSNR": 30.56,
+        "U_Pure_PSNR": 28.78,
+        "Overall_PSNR": 30.06,
+        "Overall_SSIM": 0.902,
+        "Overall_LPIPS": 0.17,
+        "Full_Mesh_F1_pct": 50.79,
+        "UpdateROI_Mesh_F1_pct": 55.54,
+        "B_MAE_m": 1.278,
+        "U_MAE_m": 1.377
+      }
+    },
+    {
+      "name": "Residentialbuilding",
+      "display_name": "Residential",
+      "splits": {
+        "base_train": 700,
+        "update_train": 374,
+        "base_eval": 88,
+        "update_eval": 47,
+        "total_images": 1209
+      },
+      "coverage": {
+        "base_dsm_km2": 1.484,
+        "update_dsm_km2": 0.935,
+        "new_dsm_km2": 0.154,
+        "new_dsm_pct": 16.53,
+        "shared_sparse_pct": 17.9,
+        "new_sparse_pct": 82.1
+      },
+      "tau_meters": 0.3448,
+      "dataset_size_gib": {
+        "aligned_source": 0.28,
+        "images_4": 1.38,
+        "depth_gt_lidar_sfm": 5.89,
+        "total": 7.55
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "Residentialbuilding_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "Residentialbuilding_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "Residentialbuilding_initial_100k.tar.gz",
+        "continual_30k_ckpt": "Residentialbuilding_continual_full_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 33.76,
+        "ckpt_gib": 10.33,
+        "B_PSNR": 27.24,
+        "U_PSNR": 15.6,
+        "Overall_PSNR": 23.19,
+        "Overall_SSIM": 0.729,
+        "Overall_LPIPS": 0.298,
+        "Full_Mesh_F1_pct": 40.48,
+        "UpdateROI_Mesh_F1_pct": 45.87,
+        "B_MAE_m": 1.751,
+        "U_MAE_m": 4.701
+      },
+      "continual_30k_metrics": {
+        "variant": "Full ContinualGS + Chrono-Solar (30k)",
+        "gaussians_M": 38.82,
+        "ckpt_tensors_gib": 8.53,
+        "chrono_pyramid_gib": 5.65,
+        "B_PSNR": 28.01,
+        "U_PSNR": 25.27,
+        "U_Shared_PSNR": 27.29,
+        "U_Pure_PSNR": 25.6,
+        "Overall_PSNR": 27.06,
+        "Overall_SSIM": 0.868,
+        "Overall_LPIPS": 0.203,
+        "Full_Mesh_F1_pct": 44.52,
+        "UpdateROI_Mesh_F1_pct": 53.28,
+        "B_MAE_m": 1.598,
+        "U_MAE_m": 1.805
+      }
+    },
+    {
+      "name": "campus",
+      "display_name": "Campus",
+      "splits": {
+        "base_train": 750,
+        "update_train": 267,
+        "base_eval": 94,
+        "update_eval": 34,
+        "total_images": 1145
+      },
+      "coverage": {
+        "base_dsm_km2": 0.736,
+        "update_dsm_km2": 0.596,
+        "new_dsm_km2": 0.157,
+        "new_dsm_pct": 26.31,
+        "shared_sparse_pct": 32.35,
+        "new_sparse_pct": 67.65
+      },
+      "tau_meters": 0.3579,
+      "dataset_size_gib": {
+        "aligned_source": 0.3,
+        "images_4": 1.23,
+        "depth_gt_lidar_sfm": 5.57,
+        "total": 7.11
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "campus_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "campus_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "campus_initial_100k.tar.gz",
+        "continual_30k_ckpt": "campus_continual_full_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 16.23,
+        "ckpt_gib": 3.57,
+        "B_PSNR": 29.12,
+        "U_PSNR": 20.64,
+        "Overall_PSNR": 26.87,
+        "Overall_SSIM": 0.831,
+        "Overall_LPIPS": 0.251,
+        "Full_Mesh_F1_pct": 50.16,
+        "UpdateROI_Mesh_F1_pct": 51.42,
+        "B_MAE_m": 1.159,
+        "U_MAE_m": 1.608
+      },
+      "continual_30k_metrics": {
+        "variant": "Full ContinualGS + Chrono-Solar (30k)",
+        "gaussians_M": 22.66,
+        "ckpt_tensors_gib": 4.98,
+        "chrono_pyramid_gib": 4.3,
+        "B_PSNR": 30.17,
+        "U_PSNR": 28.88,
+        "U_Shared_PSNR": 29.35,
+        "U_Pure_PSNR": 28.37,
+        "Overall_PSNR": 29.83,
+        "Overall_SSIM": 0.902,
+        "Overall_LPIPS": 0.186,
+        "Full_Mesh_F1_pct": 52.36,
+        "UpdateROI_Mesh_F1_pct": 58.27,
+        "B_MAE_m": 1.102,
+        "U_MAE_m": 1.244
+      }
+    },
+    {
+      "name": "park",
+      "display_name": "Wetland Park",
+      "splits": {
+        "base_train": 1367,
+        "update_train": 447,
+        "base_eval": 171,
+        "update_eval": 56,
+        "total_images": 2041
+      },
+      "coverage": {
+        "base_dsm_km2": 1.219,
+        "update_dsm_km2": 0.607,
+        "new_dsm_km2": 0.125,
+        "new_dsm_pct": 20.56,
+        "shared_sparse_pct": 28.28,
+        "new_sparse_pct": 71.72
+      },
+      "tau_meters": 0.3473,
+      "dataset_size_gib": {
+        "aligned_source": 0.54,
+        "images_4": 2.31,
+        "depth_gt_lidar_sfm": 9.95,
+        "total": 12.8
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "park_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "park_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "park_initial_100k.tar.gz",
+        "continual_30k_ckpt": "park_continual_full_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 17.68,
+        "ckpt_gib": 3.89,
+        "B_PSNR": 26.71,
+        "U_PSNR": 19.58,
+        "Overall_PSNR": 24.95,
+        "Overall_SSIM": 0.775,
+        "Overall_LPIPS": 0.358,
+        "Full_Mesh_F1_pct": 40.11,
+        "UpdateROI_Mesh_F1_pct": 31.38,
+        "B_MAE_m": 2.086,
+        "U_MAE_m": 3.274
+      },
+      "continual_30k_metrics": {
+        "variant": "Full ContinualGS + Chrono-Solar (30k)",
+        "gaussians_M": 24.0,
+        "ckpt_tensors_gib": 5.27,
+        "chrono_pyramid_gib": 5.92,
+        "B_PSNR": 27.75,
+        "U_PSNR": 26.64,
+        "U_Shared_PSNR": 26.75,
+        "U_Pure_PSNR": 25.54,
+        "Overall_PSNR": 27.48,
+        "Overall_SSIM": 0.84,
+        "Overall_LPIPS": 0.306,
+        "Full_Mesh_F1_pct": 40.0,
+        "UpdateROI_Mesh_F1_pct": 30.81,
+        "B_MAE_m": 1.781,
+        "U_MAE_m": 1.771
+      }
+    },
+    {
+      "name": "forest",
+      "display_name": "Forest",
+      "splits": {
+        "base_train": 1250,
+        "update_train": 439,
+        "base_eval": 157,
+        "update_eval": 55,
+        "total_images": 1901
+      },
+      "coverage": {
+        "base_dsm_km2": 0.809,
+        "update_dsm_km2": 0.451,
+        "new_dsm_km2": 0.227,
+        "new_dsm_pct": 50.26,
+        "shared_sparse_pct": 20.59,
+        "new_sparse_pct": 79.41
+      },
+      "tau_meters": 0.3429,
+      "dataset_size_gib": {
+        "aligned_source": 0.51,
+        "images_4": 1.26,
+        "depth_gt_lidar_sfm": 9.25,
+        "total": 11.02
+      },
+      "archive_names": {
+        "dataset_rgb_sfm": "forest_rgb_sfm.tar.gz",
+        "dataset_lidar_gt": "forest_lidar_gt.tar.gz",
+        "initial_100k_ckpt": "forest_initial_100k.tar.gz",
+        "continual_30k_ckpt": "forest_continual_full_30k.tar.gz"
+      },
+      "initial_100k_metrics": {
+        "gaussians_M": 34.91,
+        "ckpt_gib": 7.67,
+        "B_PSNR": 20.02,
+        "U_PSNR": 12.24,
+        "Overall_PSNR": 18.0,
+        "Overall_SSIM": 0.506,
+        "Overall_LPIPS": 0.48,
+        "Full_Mesh_F1_pct": 26.85,
+        "UpdateROI_Mesh_F1_pct": 28.14,
+        "B_MAE_m": 1.793,
+        "U_MAE_m": 14.307
+      },
+      "continual_30k_metrics": {
+        "variant": "Full ContinualGS + Chrono-Solar (30k)",
+        "gaussians_M": 36.17,
+        "ckpt_tensors_gib": 7.95,
+        "chrono_pyramid_gib": 4.44,
+        "B_PSNR": 20.78,
+        "U_PSNR": 19.62,
+        "U_Shared_PSNR": 20.73,
+        "U_Pure_PSNR": 19.31,
+        "Overall_PSNR": 20.48,
+        "Overall_SSIM": 0.571,
+        "Overall_LPIPS": 0.44,
+        "Full_Mesh_F1_pct": 32.46,
+        "UpdateROI_Mesh_F1_pct": 35.07,
+        "B_MAE_m": 1.592,
+        "U_MAE_m": 2.26
+      }
+    }
+  ]
+}
