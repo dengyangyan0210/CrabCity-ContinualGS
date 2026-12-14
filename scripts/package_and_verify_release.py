@@ -107,7 +107,7 @@ def run_package(local_ssd_root: Path, out_dir: Path, scenes: list[str]) -> int:
         arcs = spec["archive_names"]
 
         # 1. RGB + SfM + Manifests archive
-        t_rgb = out_dir / "dataset" / sc / arcs["dataset_rgb_sfm"]
+        t_rgb = out_dir / "dataset" / sc / f"{sc}_rgb_sfm.tar.gz"
         print(f"[PACKAGE] {t_rgb} ...")
         h1 = make_tar(
             t_rgb,
@@ -120,22 +120,30 @@ def run_package(local_ssd_root: Path, out_dir: Path, scenes: list[str]) -> int:
         )
         checksums.append(f"{h1}  dataset/{sc}/{t_rgb.name}")
 
-        # 2. LiDAR GT archive
-        t_lidar = out_dir / "dataset" / sc / arcs["dataset_lidar_gt"]
+        # 2. LiDAR GT (.ply ONLY — excludes raw .las & depth_gt_lidar_sfm caches)
+        gt035_dir = sdir / "generated/citygs_mvs_citygsv2/gt035_sfm"
+        t_lidar = out_dir / "dataset" / sc / f"{sc}_lidar_gt_ply.tar.gz"
         print(f"[PACKAGE] {t_lidar} ...")
-        h2 = make_tar(t_lidar, [(sdir / "dataset/depth_gt_lidar_sfm", f"{sc}/dataset/depth_gt_lidar_sfm")])
+        h2 = make_tar(
+            t_lidar,
+            [
+                (gt035_dir / "gt_ds.ply", f"{sc}/lidar_gt/{sc}_lidar_gt_035m_sfm.ply"),
+                (gt035_dir / "crop.json", f"{sc}/lidar_gt/full_scene_crop.json"),
+                (REPO_ROOT / f"configs/update_roi_crops/{sc}_update_roi_crop.json", f"{sc}/lidar_gt/update_roi_crop.json"),
+            ],
+        )
         checksums.append(f"{h2}  dataset/{sc}/{t_lidar.name}")
 
         # 3. Initial 100k checkpoint
         init_dir = sdir / "outputs" / init_slug / "saved_tensors_pre_mutation/iteration_99997"
-        t_init = out_dir / "checkpoints" / sc / arcs["initial_100k_ckpt"]
+        t_init = out_dir / "checkpoints" / sc / f"{sc}_initial_100k.tar.gz"
         print(f"[PACKAGE] {t_init} ...")
         h3 = make_tar(t_init, [(init_dir, f"{sc}/initial_100k/iteration_99997")])
         checksums.append(f"{h3}  checkpoints/{sc}/{t_init.name}")
 
         # 4. Continual 30k checkpoint + Chrono-Solar pyramid
         row4_dir = sdir / "outputs/runs_30000_combine" / row4_slug
-        t_upd = out_dir / "checkpoints" / sc / arcs["continual_30k_ckpt"]
+        t_upd = out_dir / "checkpoints" / sc / f"{sc}_continual_30k.tar.gz"
         print(f"[PACKAGE] {t_upd} ...")
         h4 = make_tar(
             t_upd,

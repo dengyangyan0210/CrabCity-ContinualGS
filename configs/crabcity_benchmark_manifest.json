@@ -41,14 +41,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.59,
         "images_4": 2.39,
-        "depth_gt_lidar_sfm": 10.42,
-        "total": 13.4
+        "lidar_gt_ply": 0.69,
+        "total": 3.67
       },
       "archive_names": {
-        "dataset_rgb_sfm": "Gymnasium_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "Gymnasium_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "Gymnasium_initial_100k.tar.gz",
-        "continual_30k_ckpt": "Gymnasium_continual_fisher080_chrono_30k.tar.gz"
+        "images_tar": "Gymnasium_images_4.tar",
+        "lidar_gt_ply": "Gymnasium_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "Gymnasium_initial_100k",
+        "continual_30k_ckpt": "Gymnasium_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 25.86,
@@ -79,7 +79,8 @@
         "UpdateROI_Mesh_F1_pct": 60.83,
         "B_MAE_m": 1.643,
         "U_MAE_m": 2.282
-      }
+      },
+      "lidar_gt_ply_points": 30907073
     },
     {
       "name": "OfficeBuilding",
@@ -103,14 +104,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.38,
         "images_4": 1.44,
-        "depth_gt_lidar_sfm": 6.18,
-        "total": 8.0
+        "lidar_gt_ply": 0.67,
+        "total": 2.49
       },
       "archive_names": {
-        "dataset_rgb_sfm": "OfficeBuilding_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "OfficeBuilding_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "OfficeBuilding_initial_100k.tar.gz",
-        "continual_30k_ckpt": "OfficeBuilding_continual_full_30k.tar.gz"
+        "images_tar": "OfficeBuilding_images_4.tar",
+        "lidar_gt_ply": "OfficeBuilding_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "OfficeBuilding_initial_100k",
+        "continual_30k_ckpt": "OfficeBuilding_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 21.17,
@@ -141,7 +142,8 @@
         "UpdateROI_Mesh_F1_pct": 55.54,
         "B_MAE_m": 1.278,
         "U_MAE_m": 1.377
-      }
+      },
+      "lidar_gt_ply_points": 30176195
     },
     {
       "name": "Residentialbuilding",
@@ -165,14 +167,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.28,
         "images_4": 1.38,
-        "depth_gt_lidar_sfm": 5.89,
-        "total": 7.55
+        "lidar_gt_ply": 1.05,
+        "total": 2.71
       },
       "archive_names": {
-        "dataset_rgb_sfm": "Residentialbuilding_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "Residentialbuilding_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "Residentialbuilding_initial_100k.tar.gz",
-        "continual_30k_ckpt": "Residentialbuilding_continual_full_30k.tar.gz"
+        "images_tar": "Residentialbuilding_images_4.tar",
+        "lidar_gt_ply": "Residentialbuilding_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "Residentialbuilding_initial_100k",
+        "continual_30k_ckpt": "Residentialbuilding_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 33.76,
@@ -203,7 +205,8 @@
         "UpdateROI_Mesh_F1_pct": 53.28,
         "B_MAE_m": 1.598,
         "U_MAE_m": 1.805
-      }
+      },
+      "lidar_gt_ply_points": 46758031
     },
     {
       "name": "campus",
@@ -227,14 +230,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.3,
         "images_4": 1.23,
-        "depth_gt_lidar_sfm": 5.57,
-        "total": 7.11
+        "lidar_gt_ply": 0.39,
+        "total": 1.92
       },
       "archive_names": {
-        "dataset_rgb_sfm": "campus_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "campus_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "campus_initial_100k.tar.gz",
-        "continual_30k_ckpt": "campus_continual_full_30k.tar.gz"
+        "images_tar": "campus_images_4.tar",
+        "lidar_gt_ply": "campus_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "campus_initial_100k",
+        "continual_30k_ckpt": "campus_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 16.23,
@@ -265,7 +268,8 @@
         "UpdateROI_Mesh_F1_pct": 58.27,
         "B_MAE_m": 1.102,
         "U_MAE_m": 1.244
-      }
+      },
+      "lidar_gt_ply_points": 17401504
     },
     {
       "name": "park",
@@ -289,14 +293,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.54,
         "images_4": 2.31,
-        "depth_gt_lidar_sfm": 9.95,
-        "total": 12.8
+        "lidar_gt_ply": 0.8,
+        "total": 3.65
       },
       "archive_names": {
-        "dataset_rgb_sfm": "park_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "park_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "park_initial_100k.tar.gz",
-        "continual_30k_ckpt": "park_continual_full_30k.tar.gz"
+        "images_tar": "park_images_4.tar",
+        "lidar_gt_ply": "park_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "park_initial_100k",
+        "continual_30k_ckpt": "park_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 17.68,
@@ -327,7 +331,8 @@
         "UpdateROI_Mesh_F1_pct": 30.81,
         "B_MAE_m": 1.781,
         "U_MAE_m": 1.771
-      }
+      },
+      "lidar_gt_ply_points": 35802973
     },
     {
       "name": "forest",
@@ -351,14 +356,14 @@
       "dataset_size_gib": {
         "aligned_source": 0.51,
         "images_4": 1.26,
-        "depth_gt_lidar_sfm": 9.25,
-        "total": 11.02
+        "lidar_gt_ply": 1.09,
+        "total": 2.86
       },
       "archive_names": {
-        "dataset_rgb_sfm": "forest_rgb_sfm.tar.gz",
-        "dataset_lidar_gt": "forest_lidar_gt.tar.gz",
-        "initial_100k_ckpt": "forest_initial_100k.tar.gz",
-        "continual_30k_ckpt": "forest_continual_full_30k.tar.gz"
+        "images_tar": "forest_images_4.tar",
+        "lidar_gt_ply": "forest_lidar_gt_035m_sfm.ply",
+        "initial_100k_ckpt": "forest_initial_100k",
+        "continual_30k_ckpt": "forest_continual_30k"
       },
       "initial_100k_metrics": {
         "gaussians_M": 34.91,
@@ -389,7 +394,9 @@
         "UpdateROI_Mesh_F1_pct": 35.07,
         "B_MAE_m": 1.592,
         "U_MAE_m": 2.26
-      }
+      },
+      "lidar_gt_ply_points": 48720938
     }
-  ]
+  ],
+  "lidar_gt_policy": "Pre-aligned SfM-frame (T = I) 0.35m voxel-downsampled LiDAR surface point cloud (.ply only, x/y/z geometry without raw .las waveforms, intensities, or GPS timestamps)."
 }

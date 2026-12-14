@@ -30,19 +30,19 @@ flowchart LR
 
 ## 1. The `CrabCity` Continual Aerial-LiDAR Benchmark Dataset
 
-`CrabCity` comprises **6 real-world multi-sortie UAV oblique/nadir scenes** (`9,674` high-resolution calibrated images at `4×` downsampled `1320×989` benchmark resolution, `59.88 GiB` total) rigorously co-registered (`T = I`) to **metric Airborne LiDAR DSM / 3D point clouds (`EPSG:32651`, WGS84 / UTM 51N)**:
+`CrabCity` comprises **6 real-world multi-sortie UAV oblique/nadir scenes** (`9,674` calibrated UAV images at `4×` downsampled `1320×989` benchmark resolution) co-registered (`T = I`) to **Airborne LiDAR surface point clouds (`.ply` format, `0.35 m` voxel-downsampled in the native metric SfM coordinate frame; `17.30 GiB` total across all 6 scenes)**:
 
-| Scene | `BASE` Train / Eval | `UPDATE` Train / Eval | Shared / New Sparse (%) | Surveyed DSM (`B` / `U` / `New` $\text{km}^2$) | Metric $\tau$ (m) | RGB + SfM Size | LiDAR GT Size | Download Links |
+| Scene | `BASE` Train / Eval | `UPDATE` Train / Eval | Shared / New Sparse (%) | Surveyed DSM (`B` / `U` / `New` $\text{km}^2$) | Metric $\tau$ (m) | RGB + SfM Size | LiDAR GT (`.ply`) | Scene Link |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Gymnasium** | 1,448 / 181 | 430 / 54 | 36.6 / 63.4 | 1.331 / 0.813 / 0.073 | 0.3446 | 2.98 GiB | 10.42 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Gymnasium) |
-| **OfficeBuilding** | 948 / 119 | 176 / 22 | 31.1 / 68.9 | 1.056 / 0.435 / 0.024 | 0.3420 | 1.82 GiB | 6.18 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/OfficeBuilding) |
-| **Residential** (`Residentialbuilding`) | 700 / 88 | 374 / 47 | 17.9 / 82.1 | 1.484 / 0.935 / 0.154 | 0.3448 | 1.66 GiB | 5.89 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Residentialbuilding) |
-| **Campus** (`campus`) | 750 / 94 | 267 / 34 | 32.4 / 67.6 | 0.736 / 0.596 / 0.157 | 0.3579 | 1.53 GiB | 5.57 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/campus) |
-| **Wetland Park** (`park`) | 1,367 / 171 | 447 / 56 | 28.3 / 71.7 | 1.219 / 0.607 / 0.125 | 0.3473 | 2.85 GiB | 9.95 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/park) |
-| **Forest** (`forest`) | 1,250 / 157 | 439 / 55 | 20.6 / 79.4 | 0.809 / 0.451 / 0.227 | 0.3429 | 1.77 GiB | 9.25 GiB | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/forest) |
-| **Total (6 Scenes)** | **6,463 / 810** | **2,133 / 268** | — | **6.635 / 3.837 / 0.760** | — | **12.61 GiB** | **47.26 GiB** | **[Hugging Face Hub](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS)** |
+| **Gymnasium** | 1,448 / 181 | 430 / 54 | 36.6 / 63.4 | 1.331 / 0.813 / 0.073 | 0.3446 | 2.98 GiB | 0.69 GiB (`30.9M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Gymnasium) |
+| **OfficeBuilding** | 948 / 119 | 176 / 22 | 31.1 / 68.9 | 1.056 / 0.435 / 0.024 | 0.3420 | 1.82 GiB | 0.67 GiB (`30.2M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/OfficeBuilding) |
+| **Residential** (`Residentialbuilding`) | 700 / 88 | 374 / 47 | 17.9 / 82.1 | 1.484 / 0.935 / 0.154 | 0.3448 | 1.66 GiB | 1.05 GiB (`46.8M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Residentialbuilding) |
+| **Campus** (`campus`) | 750 / 94 | 267 / 34 | 32.4 / 67.6 | 0.736 / 0.596 / 0.157 | 0.3579 | 1.53 GiB | 0.39 GiB (`17.4M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/campus) |
+| **Wetland Park** (`park`) | 1,367 / 171 | 447 / 56 | 28.3 / 71.7 | 1.219 / 0.607 / 0.125 | 0.3473 | 2.85 GiB | 0.80 GiB (`35.8M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/park) |
+| **Forest** (`forest`) | 1,250 / 157 | 439 / 55 | 20.6 / 79.4 | 0.809 / 0.451 / 0.227 | 0.3429 | 1.77 GiB | 1.09 GiB (`48.7M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/forest) |
+| **Total (6 Scenes)** | **6,463 / 810** | **2,133 / 268** | — | **6.635 / 3.837 / 0.760** | — | **12.61 GiB** | **4.69 GiB (`209.8M` pts)** | **[Hugging Face Hub](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS)** |
 
-See [`docs/DATASET_AND_CHECKPOINTS.md`](docs/DATASET_AND_CHECKPOINTS.md) for the exact directory structure, camera manifest specification, `Shared / Pure` pixel decoupling masks, and SHA256 verification instructions.
+See [`docs/DATASET_AND_CHECKPOINTS.md`](docs/DATASET_AND_CHECKPOINTS.md) for the exact `.ply` LiDAR GT convention (`T = I`), directory structure, and one-command download/verification instructions.
 
 ---
 
