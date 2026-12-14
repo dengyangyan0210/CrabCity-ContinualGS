@@ -1,8 +1,8 @@
 # CrabCity-ContinualGS: Large-Scale Continual 3D Gaussian Splatting for Multi-Sortie Aerial Mapping
 
 [![GitHub Code](https://img.shields.io/badge/Code-GitHub-181717?logo=github)](https://github.com/dengyangyan0210/CrabCity-ContinualGS)
-[![Dataset](https://img.shields.io/badge/Dataset-CrabCity_6_Scenes-FFD21E?logo=huggingface)](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS)
-[![Checkpoints](https://img.shields.io/badge/Checkpoints-12_Pretrained_Models-007EC6?logo=huggingface)](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints)
+[![Dataset](https://img.shields.io/badge/Dataset-CrabCity_6_Scenes-FFD21E?logo=huggingface)](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS)
+[![Checkpoints](https://img.shields.io/badge/Checkpoints-12_Pretrained_Models-007EC6?logo=huggingface)](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Official open-source PyTorch/CUDA implementation, **CrabCity** 6-scene UAV + Airborne LiDAR continual mapping benchmark, and pre-trained 3DGS checkpoints (`Initial 100k` & `Updated 30k`) for large-scale continual urban 3D Gaussian Splatting.
@@ -34,13 +34,13 @@ flowchart LR
 
 | Scene | `BASE` Train / Eval | `UPDATE` Train / Eval | Shared / New Sparse (%) | Surveyed DSM (`B` / `U` / `New` $\text{km}^2$) | Metric $\tau$ (m) | RGB + SfM Size | LiDAR GT (`.ply`) | Scene Link |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Gymnasium** | 1,448 / 181 | 430 / 54 | 36.6 / 63.4 | 1.331 / 0.813 / 0.073 | 0.3446 | 2.98 GiB | 0.69 GiB (`30.9M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Gymnasium) |
-| **OfficeBuilding** | 948 / 119 | 176 / 22 | 31.1 / 68.9 | 1.056 / 0.435 / 0.024 | 0.3420 | 1.82 GiB | 0.67 GiB (`30.2M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/OfficeBuilding) |
-| **Residential** (`Residentialbuilding`) | 700 / 88 | 374 / 47 | 17.9 / 82.1 | 1.484 / 0.935 / 0.154 | 0.3448 | 1.66 GiB | 1.05 GiB (`46.8M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/Residentialbuilding) |
-| **Campus** (`campus`) | 750 / 94 | 267 / 34 | 32.4 / 67.6 | 0.736 / 0.596 / 0.157 | 0.3579 | 1.53 GiB | 0.39 GiB (`17.4M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/campus) |
-| **Wetland Park** (`park`) | 1,367 / 171 | 447 / 56 | 28.3 / 71.7 | 1.219 / 0.607 / 0.125 | 0.3473 | 2.85 GiB | 0.80 GiB (`35.8M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/park) |
-| **Forest** (`forest`) | 1,250 / 157 | 439 / 55 | 20.6 / 79.4 | 0.809 / 0.451 / 0.227 | 0.3429 | 1.77 GiB | 1.09 GiB (`48.7M` pts) | [HF Dataset](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS/tree/main/forest) |
-| **Total (6 Scenes)** | **6,463 / 810** | **2,133 / 268** | — | **6.635 / 3.837 / 0.760** | — | **12.61 GiB** | **4.69 GiB (`209.8M` pts)** | **[Hugging Face Hub](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS)** |
+| **Gymnasium** | 1,448 / 181 | 430 / 54 | 36.6 / 63.4 | 1.331 / 0.813 / 0.073 | 0.3446 | 2.98 GiB | 0.69 GiB (`30.9M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/Gymnasium) |
+| **OfficeBuilding** | 948 / 119 | 176 / 22 | 31.1 / 68.9 | 1.056 / 0.435 / 0.024 | 0.3420 | 1.82 GiB | 0.67 GiB (`30.2M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/OfficeBuilding) |
+| **Residential** (`Residentialbuilding`) | 700 / 88 | 374 / 47 | 17.9 / 82.1 | 1.484 / 0.935 / 0.154 | 0.3448 | 1.66 GiB | 1.05 GiB (`46.8M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/Residentialbuilding) |
+| **Campus** (`campus`) | 750 / 94 | 267 / 34 | 32.4 / 67.6 | 0.736 / 0.596 / 0.157 | 0.3579 | 1.53 GiB | 0.39 GiB (`17.4M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/campus) |
+| **Wetland Park** (`park`) | 1,367 / 171 | 447 / 56 | 28.3 / 71.7 | 1.219 / 0.607 / 0.125 | 0.3473 | 2.85 GiB | 0.80 GiB (`35.8M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/park) |
+| **Forest** (`forest`) | 1,250 / 157 | 439 / 55 | 20.6 / 79.4 | 0.809 / 0.451 / 0.227 | 0.3429 | 1.77 GiB | 1.09 GiB (`48.7M` pts) | [HF Dataset](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/tree/main/forest) |
+| **Total (6 Scenes)** | **6,463 / 810** | **2,133 / 268** | — | **6.635 / 3.837 / 0.760** | — | **12.61 GiB** | **4.69 GiB (`209.8M` pts)** | **[Hugging Face Hub](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS)** |
 
 See [`docs/DATASET_AND_CHECKPOINTS.md`](docs/DATASET_AND_CHECKPOINTS.md) for the exact `.ply` LiDAR GT convention (`T = I`), directory structure, and one-command download/verification instructions.
 
@@ -52,18 +52,18 @@ We release **all 12 checkpoints** across the 6 scenes: **(a)** `Initial (100k)` 
 
 | Scene | Checkpoint Stage | #GS (M) | B PSNR↑ | U PSNR↑ | `U_Shared / U_Pure`↑ | Overall PSNR / SSIM / LPIPS | Full Mesh F1↑ `[T=I]` | Update-ROI F1↑ | LiDAR `U` MAE↓ (m) | Size (GiB) | Checkpoint Link |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Gymnasium** | `Initial (100k)` | 25.86 | 27.00 | 19.35 | 20.59 / 17.91 | 25.24 / 0.823 / 0.259 | 53.78% | 52.51% | 3.209 | 10.00 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Gymnasium/initial_100k) |
-| **Gymnasium** | **`Ours Full (5-D Fisher λ=0.80 + Chrono)`** | **26.39** | **28.27** | **26.51** | **27.36 / 25.92** | **27.87 / 0.885 / 0.207** | **57.08%** | **60.83%** | **2.282** | 11.82 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Gymnasium/continual_30k) |
-| **OfficeBuilding** | `Initial (100k)` | 21.17 | 29.26 | 22.10 | 23.85 / 19.37 | 28.14 / 0.861 / 0.214 | 49.73% | 53.23% | 1.817 | 4.65 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/OfficeBuilding/initial_100k) |
-| **OfficeBuilding** | **`Ours Full (30k)`** | **23.52** | **30.14** | **29.64** | **30.56 / 28.78** | **30.06 / 0.902 / 0.170** | **50.79%** | **55.54%** | **1.377** | 9.54 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/OfficeBuilding/continual_30k) |
-| **Residential** | `Initial (100k)` | 33.76 | 27.24 | 15.60 | 19.79 / 15.37 | 23.19 / 0.729 / 0.298 | 40.48% | 45.87% | 4.701 | 10.33 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Residentialbuilding/initial_100k) |
-| **Residential** | **`Ours Full (30k)`** | **38.82** | **28.01** | **25.27** | **27.29 / 25.60** | **27.06 / 0.868 / 0.203** | **44.52%** | **53.28%** | **1.805** | 14.18 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Residentialbuilding/continual_30k) |
-| **Campus** | `Initial (100k)` | 16.23 | 29.12 | 20.64 | 21.67 / 19.39 | 26.87 / 0.831 / 0.251 | 50.16% | 51.42% | 1.608 | 3.57 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/campus/initial_100k) |
-| **Campus** | **`Ours Full (30k)`** | **22.66** | **30.17** | **28.88** | **29.35 / 28.37** | **29.83 / 0.902 / 0.186** | **52.36%** | **58.27%** | **1.244** | 9.28 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/campus/continual_30k) |
-| **Wetland Park** | `Initial (100k)` | 17.68 | 26.71 | 19.58 | 20.17 / 18.30 | 24.95 / 0.775 / 0.358 | 40.11% | 31.38% | 3.274 | 3.89 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/park/initial_100k) |
-| **Wetland Park** | **`Ours Full (30k)`** | **24.00** | **27.75** | **26.64** | **26.75 / 25.54** | **27.48 / 0.840 / 0.306** | **40.00%** | **30.81%** | **1.771** | 11.19 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/park/continual_30k) |
-| **Forest** | `Initial (100k)` | 34.91 | 20.02 | 12.24 | 16.50 / 10.27 | 18.00 / 0.506 / 0.480 | 26.85% | 28.14% | 14.307 | 7.67 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/forest/initial_100k) |
-| **Forest** | **`Ours Full (30k)`** | **36.17** | **20.78** | **19.62** | **20.73 / 19.31** | **20.48 / 0.571 / 0.440** | **32.46%** | **35.07%** | **2.260** | 12.39 | [Download](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/forest/continual_30k) |
+| **Gymnasium** | `Initial (100k)` | 25.86 | 27.00 | 19.35 | 20.59 / 17.91 | 25.24 / 0.823 / 0.259 | 53.78% | 52.51% | 3.209 | 10.00 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Gymnasium/initial_100k) |
+| **Gymnasium** | **`Ours Full (5-D Fisher λ=0.80 + Chrono)`** | **26.39** | **28.27** | **26.51** | **27.36 / 25.92** | **27.87 / 0.885 / 0.207** | **57.08%** | **60.83%** | **2.282** | 11.82 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Gymnasium/continual_30k) |
+| **OfficeBuilding** | `Initial (100k)` | 21.17 | 29.26 | 22.10 | 23.85 / 19.37 | 28.14 / 0.861 / 0.214 | 49.73% | 53.23% | 1.817 | 4.65 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/OfficeBuilding/initial_100k) |
+| **OfficeBuilding** | **`Ours Full (30k)`** | **23.52** | **30.14** | **29.64** | **30.56 / 28.78** | **30.06 / 0.902 / 0.170** | **50.79%** | **55.54%** | **1.377** | 9.54 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/OfficeBuilding/continual_30k) |
+| **Residential** | `Initial (100k)` | 33.76 | 27.24 | 15.60 | 19.79 / 15.37 | 23.19 / 0.729 / 0.298 | 40.48% | 45.87% | 4.701 | 10.33 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Residentialbuilding/initial_100k) |
+| **Residential** | **`Ours Full (30k)`** | **38.82** | **28.01** | **25.27** | **27.29 / 25.60** | **27.06 / 0.868 / 0.203** | **44.52%** | **53.28%** | **1.805** | 14.18 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/Residentialbuilding/continual_30k) |
+| **Campus** | `Initial (100k)` | 16.23 | 29.12 | 20.64 | 21.67 / 19.39 | 26.87 / 0.831 / 0.251 | 50.16% | 51.42% | 1.608 | 3.57 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/campus/initial_100k) |
+| **Campus** | **`Ours Full (30k)`** | **22.66** | **30.17** | **28.88** | **29.35 / 28.37** | **29.83 / 0.902 / 0.186** | **52.36%** | **58.27%** | **1.244** | 9.28 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/campus/continual_30k) |
+| **Wetland Park** | `Initial (100k)` | 17.68 | 26.71 | 19.58 | 20.17 / 18.30 | 24.95 / 0.775 / 0.358 | 40.11% | 31.38% | 3.274 | 3.89 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/park/initial_100k) |
+| **Wetland Park** | **`Ours Full (30k)`** | **24.00** | **27.75** | **26.64** | **26.75 / 25.54** | **27.48 / 0.840 / 0.306** | **40.00%** | **30.81%** | **1.771** | 11.19 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/park/continual_30k) |
+| **Forest** | `Initial (100k)` | 34.91 | 20.02 | 12.24 | 16.50 / 10.27 | 18.00 / 0.506 / 0.480 | 26.85% | 28.14% | 14.307 | 7.67 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/forest/initial_100k) |
+| **Forest** | **`Ours Full (30k)`** | **36.17** | **20.78** | **19.62** | **20.73 / 19.31** | **20.48 / 0.571 / 0.440** | **32.46%** | **35.07%** | **2.260** | 12.39 | [Download](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints/tree/main/forest/continual_30k) |
 
 ---
 

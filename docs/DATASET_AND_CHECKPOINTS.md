@@ -3,8 +3,8 @@
 This document specifies the exact directory layout, `.ply`-only Airborne LiDAR ground-truth convention, checkpoint tensor format, and direct Hugging Face Hub upload/download workflow for the **CrabCity** 6-scene continual 3DGS benchmark (`17.30 GiB` total dataset + `12` pre-trained checkpoints).
 
 - **GitHub Code Repository**: [https://github.com/dengyangyan0210/CrabCity-ContinualGS](https://github.com/dengyangyan0210/CrabCity-ContinualGS)
-- **Hugging Face Dataset Hub**: [https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS](https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS)
-- **Hugging Face Checkpoints Hub**: [https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints](https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints)
+- **Hugging Face Dataset Hub**: [https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS](https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS)
+- **Hugging Face Checkpoints Hub**: [https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints](https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints)
 
 ---
 
@@ -71,10 +71,10 @@ python scripts/upload_to_huggingface.py --dry-run \
 # Step 3A: Upload all 6 scenes' Dataset (RGB + SfM + .ply LiDAR GT ONLY = 17.30 GiB total)
 python scripts/upload_to_huggingface.py --target dataset \
     --local-ssd-root /path/to/Crabcity_s \
-    --hf-dataset-repo dengyangyan0210/CrabCity-ContinualGS
+    --hf-dataset-repo yangyan0210/CrabCity-ContinualGS
 
 # Step 3B: Upload all 12 Pre-Trained Checkpoints (Initial 100k + Continual Full 30k)
 python scripts/upload_to_huggingface.py --target checkpoints \
     --local-ssd-root /path/to/Crabcity_s \
-    --hf-models-repo dengyangyan0210/CrabCity-ContinualGS-Checkpoints
+    --hf-models-repo yangyan0210/CrabCity-ContinualGS-Checkpoints
 ```

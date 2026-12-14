@@ -1,8 +1,8 @@
 {
   "project": "CrabCity-ContinualGS",
   "github_url": "https://github.com/dengyangyan0210/CrabCity-ContinualGS",
-  "huggingface_dataset_url": "https://huggingface.co/datasets/dengyangyan0210/CrabCity-ContinualGS",
-  "huggingface_checkpoints_url": "https://huggingface.co/dengyangyan0210/CrabCity-ContinualGS-Checkpoints",
+  "huggingface_dataset_url": "https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS",
+  "huggingface_checkpoints_url": "https://huggingface.co/yangyan0210/CrabCity-ContinualGS-Checkpoints",
   "coordinate_frame": {
     "crs": "EPSG:32651 (WGS84 / UTM Zone 51N, metric local origin)",
     "lidar_to_sfm_eval_transform": "Identity_4x4 (Native Pre-Aligned Metric Frame, T = I)",

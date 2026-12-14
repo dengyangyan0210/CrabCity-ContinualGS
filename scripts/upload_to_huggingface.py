@@ -1,23 +1,33 @@
 #!/usr/bin/env python3
-"""Direct, Resumable, Low-Temp-Disk Uploader to Hugging Face Hub for:
-  1. `CrabCity` 6-Scene Dataset (`RGB + COLMAP SfM + .ply LiDAR GT ONLY` = 17.30 GiB total;
+"""Direct, Resumable, Retry-Hardened, Low-Temp-Disk Uploader to Hugging Face Hub for:
+  1. `CrabCity` 6-Scene Dataset (`RGB + COLMAP SfM + .ply LiDAR GT ONLY` = 17.31 GiB total;
      strictly excludes raw `.las` files and raw `depth_gt_lidar_sfm` caches!)
   2. `CrabCity-ContinualGS` 12 Pre-Trained Checkpoints (`Initial 100k` + `Continual Full 30k`).
 
-Peak temporary disk usage: < 2.5 GiB (packs `images_4` as an uncompressed `.tar` one scene at a time,
-uploads via Hugging Face LFS, and deletes the temporary `.tar` immediately; all `.ply` and `.pt`
-files stream directly from disk with 0 bytes of temporary copy).
+Features:
+  - Peak temporary disk usage < 2.4 GiB (packs `images_4` as an uncompressed `.tar` one scene at a time,
+    uploads via LFS, and immediately deletes the temporary `.tar`; all `.ply` and `.pt` files stream
+    directly from disk with 0 bytes of temporary copy).
+  - File-level idempotency (`list_repo_files` check skips already-uploaded scenes/files on resume).
+  - Automatic 5-attempt exponential-backoff retry for proxy resilience.
 """
 from __future__ import annotations
 
 import argparse
 import os
 from pathlib import Path
+import socket
 import tarfile
 import tempfile
+import time
+
+# Disable Rust hf_xet HTTP/2 uploader before importing huggingface_hub:
+# local HTTP/1.1 proxies (e.g. 127.0.0.1:7890) deadlock Xet HTTP/2 chunk streams,
+# whereas standard HTTP/1.1 multipart S3 LFS works reliably at full proxy speed.
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "0")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-
 SCENES = ["Gymnasium", "OfficeBuilding", "Residentialbuilding", "campus", "park", "forest"]
 
 LOCAL_CKPT_SLUGS = {
@@ -30,6 +40,28 @@ LOCAL_CKPT_SLUGS = {
 }
 
 
+def auto_configure_proxy(proxy_arg: str | None) -> str | None:
+    if proxy_arg == "none":
+        for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            os.environ.pop(k, None)
+        return None
+    if proxy_arg:
+        for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+            os.environ[k] = proxy_arg
+        return proxy_arg
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    # Auto-detect local Clash/Mihomo HTTP proxy on 127.0.0.1:7890 if open
+    try:
+        with socket.create_connection(("127.0.0.1", 7890), timeout=0.5):
+            px = "http://127.0.0.1:7890"
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = px
+            return px
+    except OSError:
+        return None
+
+
 def fmt_gib(num_bytes: int) -> str:
     return f"{num_bytes / (1024 ** 3):.2f} GiB"
 
@@ -40,6 +72,18 @@ def dir_bytes(p: Path) -> int:
     if p.is_file():
         return p.stat().st_size
     return sum(f.stat().st_size for f in p.rglob("*") if f.is_file() and not f.is_symlink())
+
+
+def with_retries(desc: str, fn, max_attempts: int = 5):
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return fn()
+        except Exception as e:
+            if attempt >= max_attempts:
+                raise
+            wait_s = min(60, 5 * (2 ** (attempt - 1)))
+            print(f"  [WARN] {desc} failed (attempt {attempt}/{max_attempts}): {e} -> retrying in {wait_s}s ...", flush=True)
+            time.sleep(wait_s)
 
 
 def resolve_lidar_ply(scene_dir: Path, scene: str, mode: str) -> tuple[Path, Path | None]:
@@ -93,9 +137,9 @@ def audit_plans(plans: list[dict], target: str) -> None:
     tot_ds = 0
     tot_ckpt = 0
     missing = []
-    print("=" * 92)
-    print(f"[HuggingFace Upload Plan] target={target} | LiDAR GT = .ply ONLY (0 raw .las / 0 depth cache)")
-    print("=" * 92)
+    print("=" * 92, flush=True)
+    print(f"[HuggingFace Upload Plan] target={target} | LiDAR GT = .ply ONLY (0 raw .las / 0 depth cache)", flush=True)
+    print("=" * 92, flush=True)
     for pl in plans:
         sc = pl["scene"]
         b_ds = (
@@ -126,165 +170,257 @@ def audit_plans(plans: list[dict], target: str) -> None:
 
         print(
             f"  {sc:19s} | Dataset={fmt_gib(b_ds):>9s} (LiDAR .ply={fmt_gib(dir_bytes(pl['lidar_ply'])):>8s}) "
-            f"| Checkpoints (Init+30k)={fmt_gib(b_ck):>9s}"
+            f"| Checkpoints (Init+30k)={fmt_gib(b_ck):>9s}",
+            flush=True,
         )
-    print("-" * 92)
-    print(f"  TOTAL (selected scenes) | Dataset={fmt_gib(tot_ds)} | Checkpoints={fmt_gib(tot_ckpt)}")
-    print("=" * 92)
+    print("-" * 92, flush=True)
+    print(f"  TOTAL (selected scenes) | Dataset={fmt_gib(tot_ds)} | Checkpoints={fmt_gib(tot_ckpt)}", flush=True)
+    print("=" * 92, flush=True)
     if missing:
         raise FileNotFoundError("Missing required files:\n  " + "\n  ".join(missing))
 
 
 def upload_dataset_scenes(api, plans: list[dict], repo_id: str, private: bool, temp_dir: Path, lidar_mode: str) -> None:
-    api.create_repo(repo_id=repo_id, repo_type="dataset", private=private, exist_ok=True)
-    # Upload top-level manifest & docs
-    api.upload_file(
-        path_or_fileobj=str(REPO_ROOT / "configs/crabcity_benchmark_manifest.json"),
-        path_in_repo="crabcity_benchmark_manifest.json",
-        repo_id=repo_id,
-        repo_type="dataset",
+    from huggingface_hub import CommitOperationAdd
+
+    with_retries(
+        f"create_repo({repo_id})",
+        lambda: api.create_repo(repo_id=repo_id, repo_type="dataset", private=private, exist_ok=True),
     )
-    api.upload_file(
-        path_or_fileobj=str(REPO_ROOT / "docs/DATASET_AND_CHECKPOINTS.md"),
-        path_in_repo="README.md",
-        repo_id=repo_id,
-        repo_type="dataset",
+    existing = set(with_retries(f"list_repo_files({repo_id})", lambda: api.list_repo_files(repo_id=repo_id, repo_type="dataset")))
+
+    # Top-level README (with HF Dataset YAML frontmatter) & benchmark manifest
+    ds_card = (
+        "---\n"
+        "license: mit\n"
+        "task_categories:\n"
+        "  - image-to-3d\n"
+        "tags:\n"
+        "  - 3d-gaussian-splatting\n"
+        "  - continual-learning\n"
+        "  - uav\n"
+        "  - lidar\n"
+        "  - remote-sensing\n"
+        "---\n\n"
+        + (REPO_ROOT / "docs/DATASET_AND_CHECKPOINTS.md").read_text(encoding="utf-8")
     )
-
-    for pl in plans:
-        sc = pl["scene"]
-        print(f"\n[HF-Dataset] Uploading scene `{sc}` to `{repo_id}` ...")
-
-        # 1. COLMAP aligned_source/sparse/0
-        api.upload_folder(
-            folder_path=str(pl["aligned_dir"]),
-            path_in_repo=f"{sc}/dataset/aligned_source/sparse/0",
-            repo_id=repo_id,
-            repo_type="dataset",
-        )
-
-        # 2. Manifests
-        api.upload_folder(
-            folder_path=str(pl["man_base"]),
-            path_in_repo=f"{sc}/manifests/base_gauu_ratio01",
-            repo_id=repo_id,
-            repo_type="dataset",
-        )
-        api.upload_folder(
-            folder_path=str(pl["man_upd"]),
-            path_in_repo=f"{sc}/manifests/update_gauu_ratio01_citygsmvs_100k_v2",
-            repo_id=repo_id,
-            repo_type="dataset",
-        )
-
-        # 3. Decoupled Shared/Pure evaluation masks (if present)
-        if pl["mask_dir"] is not None and pl["mask_dir"].is_dir():
-            api.upload_folder(
-                folder_path=str(pl["mask_dir"]),
-                path_in_repo=f"{sc}/coverage_masks/masks",
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    card_tmp = temp_dir / "HF_DATASET_README.md"
+    card_tmp.write_text(ds_card, encoding="utf-8")
+    try:
+        top_ops = [
+            CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=str(card_tmp)),
+            CommitOperationAdd(
+                path_in_repo="crabcity_benchmark_manifest.json",
+                path_or_fileobj=str(REPO_ROOT / "configs/crabcity_benchmark_manifest.json"),
+            ),
+        ]
+        with_retries(
+            "upload dataset README & manifest",
+            lambda: api.create_commit(
                 repo_id=repo_id,
                 repo_type="dataset",
-            )
+                operations=top_ops,
+                commit_message="Upload CrabCity dataset card and benchmark manifest",
+            ),
+        )
+    finally:
+        if card_tmp.exists():
+            card_tmp.unlink()
 
-        # 4. LiDAR GT (.ply ONLY + crop polygons — zero raw .las / zero depth_gt_lidar_sfm!)
+    for idx, pl in enumerate(plans, 1):
+        sc = pl["scene"]
+        t_sc = time.perf_counter()
         ply_arc_name = f"{sc}_lidar_gt_035m_sfm.ply" if lidar_mode == "eval_035m" else f"{sc}_GT.ply"
-        print(f"  -> Streaming LiDAR GT PLY `{pl['lidar_ply'].name}` ({fmt_gib(dir_bytes(pl['lidar_ply']))}) ...")
-        api.upload_file(
-            path_or_fileobj=str(pl["lidar_ply"]),
-            path_in_repo=f"{sc}/lidar_gt/{ply_arc_name}",
-            repo_id=repo_id,
-            repo_type="dataset",
-        )
+        ply_repo_path = f"{sc}/lidar_gt/{ply_arc_name}"
+        tar_repo_path = f"{sc}/dataset/{sc}_images_4.tar"
+
+        print(f"\n[{idx}/{len(plans)}] [HF-Dataset] Scene `{sc}` -> `{repo_id}` ...", flush=True)
+
+        # Batch 1: COLMAP aligned_source + manifests + decoupled masks + LiDAR crop JSONs + LiDAR .ply
+        meta_ops: list[CommitOperationAdd] = []
+        for f in sorted(pl["aligned_dir"].iterdir()):
+            if f.is_file():
+                rp = f"{sc}/dataset/aligned_source/sparse/0/{f.name}"
+                if rp not in existing:
+                    meta_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(f)))
+        for f in sorted(pl["man_base"].iterdir()):
+            if f.is_file():
+                rp = f"{sc}/manifests/base_gauu_ratio01/{f.name}"
+                if rp not in existing:
+                    meta_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(f)))
+        for f in sorted(pl["man_upd"].iterdir()):
+            if f.is_file():
+                rp = f"{sc}/manifests/update_gauu_ratio01_citygsmvs_100k_v2/{f.name}"
+                if rp not in existing:
+                    meta_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(f)))
+        if pl["mask_dir"] is not None and pl["mask_dir"].is_dir():
+            for f in sorted(pl["mask_dir"].iterdir()):
+                if f.is_file():
+                    rp = f"{sc}/coverage_masks/masks/{f.name}"
+                    if rp not in existing:
+                        meta_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(f)))
         if pl["full_crop_json"] is not None and pl["full_crop_json"].is_file():
-            api.upload_file(
-                path_or_fileobj=str(pl["full_crop_json"]),
-                path_in_repo=f"{sc}/lidar_gt/full_scene_crop.json",
-                repo_id=repo_id,
-                repo_type="dataset",
+            rp = f"{sc}/lidar_gt/full_scene_crop.json"
+            if rp not in existing:
+                meta_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(pl["full_crop_json"])))
+        rp_roi = f"{sc}/lidar_gt/update_roi_crop.json"
+        if rp_roi not in existing:
+            meta_ops.append(CommitOperationAdd(path_in_repo=rp_roi, path_or_fileobj=str(pl["roi_crop_json"])))
+        if ply_repo_path not in existing:
+            meta_ops.append(CommitOperationAdd(path_in_repo=ply_repo_path, path_or_fileobj=str(pl["lidar_ply"])))
+
+        if meta_ops:
+            print(
+                f"  -> Uploading SfM + manifests + masks + LiDAR GT `.ply` ({len(meta_ops)} files, "
+                f"LiDAR={fmt_gib(dir_bytes(pl['lidar_ply']))}) ...",
+                flush=True,
             )
-        api.upload_file(
-            path_or_fileobj=str(pl["roi_crop_json"]),
-            path_in_repo=f"{sc}/lidar_gt/update_roi_crop.json",
-            repo_id=repo_id,
-            repo_type="dataset",
-        )
-
-        # 5. Pack `images_4` as a single uncompressed `.tar` in `temp_dir` (avoids 10k-file commit rate limit),
-        #    upload via LFS, and immediately unlink!
-        temp_dir.mkdir(parents=True, exist_ok=True)
-        tar_path = temp_dir / f"{sc}_images_4.tar"
-        try:
-            print(f"  -> Packing temporary `{tar_path.name}` (uncompressed tar of JPEGs) ...")
-            with tarfile.open(tar_path, "w") as tf:
-                tf.add(pl["images_dir"], arcname="images_4", recursive=True)
-            print(f"  -> Uploading `{tar_path.name}` ({fmt_gib(tar_path.stat().st_size)}) ...")
-            api.upload_file(
-                path_or_fileobj=str(tar_path),
-                path_in_repo=f"{sc}/dataset/{sc}_images_4.tar",
-                repo_id=repo_id,
-                repo_type="dataset",
+            with_retries(
+                f"{sc} metadata & LiDAR PLY commit",
+                lambda: api.create_commit(
+                    repo_id=repo_id,
+                    repo_type="dataset",
+                    operations=meta_ops,
+                    commit_message=f"[{sc}] Upload COLMAP SfM, splits, masks, and metric LiDAR GT (.ply only)",
+                    num_threads=2,
+                ),
             )
-        finally:
-            if tar_path.exists():
-                tar_path.unlink()
-        print(f"[HF-Dataset] Completed `{sc}`!")
+        else:
+            print(f"  -> [SKIP-EXISTS] `{sc}` SfM + manifests + LiDAR `.ply` already on Hub.", flush=True)
 
-
-def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool) -> None:
-    api.create_repo(repo_id=repo_id, repo_type="model", private=private, exist_ok=True)
-    api.upload_file(
-        path_or_fileobj=str(REPO_ROOT / "configs/crabcity_benchmark_manifest.json"),
-        path_in_repo="crabcity_benchmark_manifest.json",
-        repo_id=repo_id,
-        repo_type="model",
-    )
-    api.upload_file(
-        path_or_fileobj=str(REPO_ROOT / "README.md"),
-        path_in_repo="README.md",
-        repo_id=repo_id,
-        repo_type="model",
-    )
-
-    for pl in plans:
-        sc = pl["scene"]
-        print(f"\n[HF-Checkpoints] Streaming `{sc}` Initial (100k) & Continual Full (30k) (0 temp disk) ...")
-
-        # 1. Initial 100k checkpoint tensors
-        for pt in sorted(pl["init_ckpt_dir"].iterdir()):
-            if pt.is_file():
-                print(f"  -> {sc}/initial_100k/iteration_99997/{pt.name} ({fmt_gib(pt.stat().st_size)})")
-                api.upload_file(
-                    path_or_fileobj=str(pt),
-                    path_in_repo=f"{sc}/initial_100k/iteration_99997/{pt.name}",
-                    repo_id=repo_id,
-                    repo_type="model",
+        # Batch 2: Temporary uncompressed tar of `images_4` (< 2.4 GiB peak temp disk)
+        if tar_repo_path not in existing:
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            tar_path = temp_dir / f"{sc}_images_4.tar"
+            try:
+                print(f"  -> Packing temporary `{tar_path.name}` ...", flush=True)
+                with tarfile.open(tar_path, "w") as tf:
+                    tf.add(pl["images_dir"], arcname="images_4", recursive=True)
+                print(f"  -> Uploading `{tar_path.name}` ({fmt_gib(tar_path.stat().st_size)}) ...", flush=True)
+                with_retries(
+                    f"{sc} images_4.tar upload",
+                    lambda: api.upload_file(
+                        path_or_fileobj=str(tar_path),
+                        path_in_repo=tar_repo_path,
+                        repo_id=repo_id,
+                        repo_type="dataset",
+                        commit_message=f"[{sc}] Upload 4x UAV RGB imagery ({sc}_images_4.tar)",
+                    ),
                 )
+            finally:
+                if tar_path.exists():
+                    tar_path.unlink()
+        else:
+            print(f"  -> [SKIP-EXISTS] `{tar_repo_path}` already on Hub.", flush=True)
 
-        # 2. Continual Full 30k checkpoint tensors + Chrono-Solar pyramid
-        for pt in sorted(pl["row4_ckpt_dir"].iterdir()):
-            if pt.is_file():
-                print(f"  -> {sc}/continual_30k/saved_tensors_pre_mutation/iteration_29997/{pt.name} ({fmt_gib(pt.stat().st_size)})")
-                api.upload_file(
-                    path_or_fileobj=str(pt),
-                    path_in_repo=f"{sc}/continual_30k/saved_tensors_pre_mutation/iteration_29997/{pt.name}",
-                    repo_id=repo_id,
-                    repo_type="model",
-                )
+        print(f"[HF-Dataset] Completed `{sc}` in {time.perf_counter() - t_sc:.1f}s!", flush=True)
 
-        api.upload_file(
-            path_or_fileobj=str(pl["row4_pyr"]),
-            path_in_repo=f"{sc}/continual_30k/chrono_solar_pyramid.pt",
-            repo_id=repo_id,
-            repo_type="model",
-        )
-        if pl["row4_stats"].is_file():
-            api.upload_file(
-                path_or_fileobj=str(pl["row4_stats"]),
-                path_in_repo=f"{sc}/continual_30k/chrono_mm_stats.json",
+
+def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool, temp_dir: Path) -> None:
+    from huggingface_hub import CommitOperationAdd
+
+    with_retries(
+        f"create_repo({repo_id})",
+        lambda: api.create_repo(repo_id=repo_id, repo_type="model", private=private, exist_ok=True),
+    )
+    existing = set(with_retries(f"list_repo_files({repo_id})", lambda: api.list_repo_files(repo_id=repo_id, repo_type="model")))
+
+    model_card = (
+        "---\n"
+        "license: mit\n"
+        "library_name: pytorch\n"
+        "tags:\n"
+        "  - 3d-gaussian-splatting\n"
+        "  - continual-learning\n"
+        "  - uav\n"
+        "  - remote-sensing\n"
+        "---\n\n"
+        + (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    )
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    card_tmp = temp_dir / "HF_MODEL_README.md"
+    card_tmp.write_text(model_card, encoding="utf-8")
+    try:
+        top_ops = [
+            CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=str(card_tmp)),
+            CommitOperationAdd(
+                path_in_repo="crabcity_benchmark_manifest.json",
+                path_or_fileobj=str(REPO_ROOT / "configs/crabcity_benchmark_manifest.json"),
+            ),
+        ]
+        with_retries(
+            "upload model card & manifest",
+            lambda: api.create_commit(
                 repo_id=repo_id,
                 repo_type="model",
+                operations=top_ops,
+                commit_message="Upload CrabCity-ContinualGS model card and benchmark manifest",
+            ),
+        )
+    finally:
+        if card_tmp.exists():
+            card_tmp.unlink()
+
+    for idx, pl in enumerate(plans, 1):
+        sc = pl["scene"]
+        t_sc = time.perf_counter()
+        print(f"\n[{idx}/{len(plans)}] [HF-Checkpoints] Scene `{sc}` -> `{repo_id}` (0 temp disk) ...", flush=True)
+
+        # 1. Initial 100k checkpoint commit
+        init_ops = []
+        for pt in sorted(pl["init_ckpt_dir"].iterdir()):
+            if pt.is_file():
+                rp = f"{sc}/initial_100k/iteration_99997/{pt.name}"
+                if rp not in existing:
+                    init_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(pt)))
+        if init_ops:
+            print(f"  -> Uploading `{sc}` Initial (100k) ({len(init_ops)} files, {fmt_gib(dir_bytes(pl['init_ckpt_dir']))}) ...", flush=True)
+            with_retries(
+                f"{sc} initial_100k commit",
+                lambda: api.create_commit(
+                    repo_id=repo_id,
+                    repo_type="model",
+                    operations=init_ops,
+                    commit_message=f"[{sc}] Upload Initial (100k) base 3DGS checkpoint",
+                    num_threads=2,
+                ),
             )
-        print(f"[HF-Checkpoints] Completed `{sc}`!")
+        else:
+            print(f"  -> [SKIP-EXISTS] `{sc}` Initial (100k) already on Hub.", flush=True)
+
+        # 2. Continual Full 30k checkpoint + Chrono-Solar pyramid commit
+        upd_ops = []
+        for pt in sorted(pl["row4_ckpt_dir"].iterdir()):
+            if pt.is_file():
+                rp = f"{sc}/continual_30k/saved_tensors_pre_mutation/iteration_29997/{pt.name}"
+                if rp not in existing:
+                    upd_ops.append(CommitOperationAdd(path_in_repo=rp, path_or_fileobj=str(pt)))
+        rp_pyr = f"{sc}/continual_30k/chrono_solar_pyramid.pt"
+        if rp_pyr not in existing:
+            upd_ops.append(CommitOperationAdd(path_in_repo=rp_pyr, path_or_fileobj=str(pl["row4_pyr"])))
+        if pl["row4_stats"].is_file():
+            rp_st = f"{sc}/continual_30k/chrono_mm_stats.json"
+            if rp_st not in existing:
+                upd_ops.append(CommitOperationAdd(path_in_repo=rp_st, path_or_fileobj=str(pl["row4_stats"])))
+
+        if upd_ops:
+            tot_u = dir_bytes(pl["row4_ckpt_dir"]) + dir_bytes(pl["row4_pyr"])
+            print(f"  -> Uploading `{sc}` Continual Full (30k) + Chrono-Solar ({len(upd_ops)} files, {fmt_gib(tot_u)}) ...", flush=True)
+            with_retries(
+                f"{sc} continual_30k commit",
+                lambda: api.create_commit(
+                    repo_id=repo_id,
+                    repo_type="model",
+                    operations=upd_ops,
+                    commit_message=f"[{sc}] Upload Continual Full (30k) 3DGS checkpoint & Chrono-Solar pyramid",
+                    num_threads=2,
+                ),
+            )
+        else:
+            print(f"  -> [SKIP-EXISTS] `{sc}` Continual Full (30k) already on Hub.", flush=True)
+
+        print(f"[HF-Checkpoints] Completed `{sc}` in {time.perf_counter() - t_sc:.1f}s!", flush=True)
 
 
 def main() -> int:
@@ -292,9 +428,10 @@ def main() -> int:
     p.add_argument("--target", choices=("all", "dataset", "checkpoints"), default="all")
     p.add_argument("--local-ssd-root", type=Path, default=Path(os.environ.get("CRABCITY_ROOT", "./data/CrabCity")))
     p.add_argument("--masks-root", type=Path, default=None, help="Optional decoupled coverage masks root")
-    p.add_argument("--hf-dataset-repo", default="dengyangyan0210/CrabCity-ContinualGS")
-    p.add_argument("--hf-models-repo", default="dengyangyan0210/CrabCity-ContinualGS-Checkpoints")
-    p.add_argument("--token", default=os.environ.get("HF_TOKEN"), help="Hugging Face Write Token (or run `huggingface-cli login`)")
+    p.add_argument("--hf-dataset-repo", default="yangyan0210/CrabCity-ContinualGS")
+    p.add_argument("--hf-models-repo", default="yangyan0210/CrabCity-ContinualGS-Checkpoints")
+    p.add_argument("--token", default=os.environ.get("HF_TOKEN"), help="Hugging Face Write Token (or cached login)")
+    p.add_argument("--proxy", default=None, help="Optional HTTP proxy URL (auto-detects http://127.0.0.1:7890 if open)")
     p.add_argument(
         "--lidar-ply-mode",
         choices=("eval_035m", "full_merged"),
@@ -311,20 +448,23 @@ def main() -> int:
     audit_plans(plans, args.target)
 
     if args.dry_run:
-        print("[DRY-RUN OK] All files verified. Remove `--dry-run` after `huggingface-cli login` to start uploading.")
+        print("[DRY-RUN OK] All files verified.", flush=True)
         return 0
+
+    px = auto_configure_proxy(args.proxy)
+    print(f"[Network] Proxy={px}", flush=True)
 
     from huggingface_hub import HfApi
     api = HfApi(token=args.token)
-    who = api.whoami()
-    print(f"[Authenticated] Logged into Hugging Face Hub as: {who.get('name')}")
+    who = with_retries("whoami", lambda: api.whoami())
+    print(f"[Authenticated] Logged into Hugging Face Hub as: {who.get('name')}", flush=True)
 
     if args.target in ("all", "dataset"):
         upload_dataset_scenes(api, plans, args.hf_dataset_repo, args.private, args.temp_dir, args.lidar_ply_mode)
     if args.target in ("all", "checkpoints"):
-        upload_checkpoint_scenes(api, plans, args.hf_models_repo, args.private)
+        upload_checkpoint_scenes(api, plans, args.hf_models_repo, args.private, args.temp_dir)
 
-    print("\n[ALL UPLOADS COMPLETE]")
+    print("\n[ALL UPLOADS COMPLETE]", flush=True)
     return 0
 
 
