@@ -14,6 +14,7 @@ Features:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import socket
@@ -23,9 +24,78 @@ import time
 
 # Disable Rust hf_xet HTTP/2 uploader before importing huggingface_hub:
 # local HTTP/1.1 proxies (e.g. 127.0.0.1:7890) deadlock Xet HTTP/2 chunk streams,
-# whereas standard HTTP/1.1 multipart S3 LFS works reliably at full proxy speed.
+# whereas standard HTTP/1.1 multipart S3 LFS works reliably.
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "0")
+
+
+def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 8) -> None:
+    """1. Configure `huggingface_hub` HTTP sessions with `Connection: close` + `POST` retry so
+          local Clash proxy idle timeouts (>60s during direct S3 upload) never break `/api/complete_multipart`.
+       2. Parallelize S3 presigned multipart PUT chunks (`max_part_workers` concurrent streams).
+    """
+    import requests
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+    from huggingface_hub import configure_http_backend
+    import huggingface_hub.lfs as hf_lfs
+
+    def _factory() -> requests.Session:
+        s = requests.Session()
+        s.headers["Connection"] = "close"
+        retry = Retry(
+            total=8,
+            connect=8,
+            read=8,
+            status=8,
+            backoff_factor=1.5,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=None,
+        )
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=16, pool_maxsize=16)
+        s.mount("https://", adapter)
+        s.mount("http://", adapter)
+        return s
+
+    configure_http_backend(backend_factory=_factory)
+
+    if hasattr(hf_lfs, "_upload_parts_iteratively"):
+        def _parallel_upload_parts(operation, sorted_parts_urls: list[str], chunk_size: int) -> list[dict]:
+            n_parts = len(sorted_parts_urls)
+            headers_out: list[dict | None] = [None] * n_parts
+
+            def _put_part(part_idx: int, part_url: str) -> dict:
+                offset = part_idx * chunk_size
+                with operation.as_file() as fileobj:
+                    fileobj.seek(offset)
+                    data = fileobj.read(chunk_size)
+                for attempt in range(1, 6):
+                    try:
+                        resp = requests.put(part_url, data=data, timeout=(15, 300))
+                        hf_lfs.hf_raise_for_status(resp)
+                        etag = resp.headers.get("etag")
+                        if not etag:
+                            raise RuntimeError(f"Missing ETag for part {part_idx + 1}")
+                        return {"partNumber": part_idx + 1, "etag": etag}
+                    except Exception:
+                        if attempt == 5:
+                            raise
+                        time.sleep(2 * attempt)
+                raise RuntimeError("unreachable")
+
+            done = 0
+            t0 = time.perf_counter()
+            with ThreadPoolExecutor(max_workers=min(max_part_workers, max(n_parts, 1))) as ex:
+                fut_map = {ex.submit(_put_part, i, u): i for i, u in enumerate(sorted_parts_urls)}
+                for fut in as_completed(fut_map):
+                    idx = fut_map[fut]
+                    headers_out[idx] = fut.result()
+                    done += 1
+                    if done == n_parts or done % max(1, n_parts // 4) == 0:
+                        print(f"    [S3-Multipart] {done}/{n_parts} parts ({time.perf_counter() - t0:.1f}s)", flush=True)
+            return [h for h in headers_out if h is not None]
+
+        hf_lfs._upload_parts_iteratively = _parallel_upload_parts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCENES = ["Gymnasium", "OfficeBuilding", "Residentialbuilding", "campus", "park", "forest"]
@@ -456,7 +526,8 @@ def main() -> int:
         return 0
 
     px = auto_configure_proxy(args.proxy)
-    print(f"[Network] Proxy={px}", flush=True)
+    print(f"[Network] Proxy={px}, NO_PROXY={os.environ.get('NO_PROXY')}", flush=True)
+    install_resilient_hf_http_and_parallel_s3(max_part_workers=8)
 
     from huggingface_hub import HfApi
     api = HfApi(token=args.token)
