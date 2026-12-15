@@ -86,6 +86,7 @@ def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 6) -> None
                 raise RuntimeError("unreachable")
 
             done = 0
+            bytes_done = 0
             t0 = time.perf_counter()
             with ThreadPoolExecutor(max_workers=min(max_part_workers, max(n_parts, 1))) as ex:
                 fut_map = {ex.submit(_put_part, i, u): i for i, u in enumerate(sorted_parts_urls)}
@@ -93,8 +94,18 @@ def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 6) -> None
                     idx = fut_map[fut]
                     headers_out[idx] = fut.result()
                     done += 1
-                    if done == n_parts or done % max(1, n_parts // 4) == 0:
-                        print(f"    [S3-Multipart] {done}/{n_parts} parts ({time.perf_counter() - t0:.1f}s)", flush=True)
+                    part_sz = min(chunk_size, total_size - idx * chunk_size)
+                    bytes_done += max(0, part_sz)
+                    dt = max(time.perf_counter() - t0, 1e-3)
+                    mib_done = bytes_done / (1024 * 1024)
+                    mib_tot = total_size / (1024 * 1024)
+                    speed = mib_done / dt
+                    eta_s = max(0.0, (mib_tot - mib_done) / max(speed, 1e-3))
+                    print(
+                        f"    [S3-Multipart] {done:3d}/{n_parts} parts ({mib_done:6.1f}/{mib_tot:6.1f} MiB) | "
+                        f"Speed: {speed:5.2f} MiB/s | Elapsed: {dt:5.1f}s | ETA: {eta_s:5.0f}s",
+                        flush=True,
+                    )
             return [h for h in headers_out if h is not None]
 
         hf_lfs._upload_parts_iteratively = _parallel_upload_parts
@@ -516,9 +527,27 @@ def main() -> int:
     )
     p.add_argument("--scenes", nargs="+", default=SCENES, choices=SCENES)
     p.add_argument("--temp-dir", type=Path, default=Path(tempfile.gettempdir()) / "crabcity_hf_upload")
+    p.add_argument("--log-file", type=Path, default=None, help="Optional file path to mirror stdout progress logs")
     p.add_argument("--private", action="store_true", help="Create private HF repos instead of public")
     p.add_argument("--dry-run", action="store_true", help="Verify all local files and print exact upload sizes without network access")
     args = p.parse_args()
+
+    if args.log_file is not None:
+        import sys
+        args.log_file.parent.mkdir(parents=True, exist_ok=True)
+        _lf = args.log_file.open("a", encoding="utf-8", buffering=1)
+        class _Tee:
+            def __init__(self, a, b):
+                self.a, self.b = a, b
+            def write(self, s):
+                self.a.write(s)
+                self.b.write(s)
+                return len(s)
+            def flush(self):
+                self.a.flush()
+                self.b.flush()
+        sys.stdout = _Tee(sys.stdout, _lf)
+        sys.stderr = _Tee(sys.stderr, _lf)
 
     plans = [collect_scene_plan(args.local_ssd_root, args.masks_root, sc, args.lidar_ply_mode) for sc in args.scenes]
     audit_plans(plans, args.target)

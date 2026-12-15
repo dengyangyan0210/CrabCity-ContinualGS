@@ -7,6 +7,15 @@
 
 Official open-source PyTorch/CUDA implementation, **CrabCity** 6-scene UAV + Airborne LiDAR continual mapping benchmark, and pre-trained 3DGS checkpoints (`Initial 100k` & `Updated 30k`) for large-scale continual urban 3D Gaussian Splatting.
 
+<div align="center">
+  <a href="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS">
+    <img src="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/resolve/main/assets/CrabCity_Promo_poster.jpg" width="100%" alt="CrabCity Promotional Video">
+  </a>
+  <p>
+    <sub>🎬 <b><a href="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS">Watch Auto-Playing Benchmark Overview on Hugging Face Dataset Homepage</a></b> (or <a href="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/resolve/main/assets/CrabCity_Promo_1080p_web.mp4">open direct 1080p HD MP4 stream</a>).</sub>
+  </p>
+</div>
+
 ---
 
 ## Highlights

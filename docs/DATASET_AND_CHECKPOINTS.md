@@ -1,5 +1,20 @@
 # CrabCity Dataset (`.ply` LiDAR GT) & Pre-Trained Checkpoints Guide
 
+<div align="center">
+  <h2>CrabCity: An Aerial-LiDAR Dataset for Continual 3D Gaussian Splatting</h2>
+  <p><i>Capture Once. Revisit. Update.</i></p>
+  <video controls autoplay loop muted playsinline width="100%" poster="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/resolve/main/assets/CrabCity_Promo_poster.jpg">
+    <source src="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/resolve/main/assets/CrabCity_Promo_1080p_web.mp4" type="video/mp4">
+    Your browser does not support the HTML5 video tag.
+  </video>
+  <p>
+    <sub>🎬 <b>CrabCity Benchmark Overview</b> — Auto-playing muted for browser compliance; click 🔊 on the player bar to enable the instrumental soundtrack, or <a href="https://huggingface.co/datasets/yangyan0210/CrabCity-ContinualGS/resolve/main/assets/CrabCity_Promo_1080p_web.mp4">direct-link / download HD MP4</a>.</sub>
+  </p>
+</div>
+
+---
+
+
 This document specifies the exact directory layout, `.ply`-only Airborne LiDAR ground-truth convention, checkpoint tensor format, and direct Hugging Face Hub upload/download workflow for the **CrabCity** 6-scene continual 3DGS benchmark (`17.30 GiB` total dataset + `12` pre-trained checkpoints).
 
 - **GitHub Code Repository**: [https://github.com/dengyangyan0210/CrabCity-ContinualGS](https://github.com/dengyangyan0210/CrabCity-ContinualGS)
