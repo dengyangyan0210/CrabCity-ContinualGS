@@ -40,7 +40,11 @@ LOCAL_CKPT_SLUGS = {
 }
 
 
-def auto_configure_proxy(proxy_arg: str | None) -> str | None:
+def auto_configure_proxy(proxy_arg: str | None, direct_s3: bool = True) -> str | None:
+    if direct_s3:
+        no_px = "127.0.0.1,localhost,.amazonaws.com,amazonaws.com,.cloudflarestorage.com,cloudflarestorage.com"
+        os.environ["NO_PROXY"] = no_px
+        os.environ["no_proxy"] = no_px
     if proxy_arg == "none":
         for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
             os.environ.pop(k, None)
@@ -283,7 +287,7 @@ def upload_dataset_scenes(api, plans: list[dict], repo_id: str, private: bool, t
                     repo_type="dataset",
                     operations=meta_ops,
                     commit_message=f"[{sc}] Upload COLMAP SfM, splits, masks, and metric LiDAR GT (.ply only)",
-                    num_threads=2,
+                    num_threads=6,
                 ),
             )
         else:
@@ -383,7 +387,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=init_ops,
                     commit_message=f"[{sc}] Upload Initial (100k) base 3DGS checkpoint",
-                    num_threads=2,
+                    num_threads=6,
                 ),
             )
         else:
@@ -414,7 +418,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=upd_ops,
                     commit_message=f"[{sc}] Upload Continual Full (30k) 3DGS checkpoint & Chrono-Solar pyramid",
-                    num_threads=2,
+                    num_threads=6,
                 ),
             )
         else:
