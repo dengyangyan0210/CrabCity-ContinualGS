@@ -29,7 +29,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "0")
 
 
-def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 3) -> None:
+def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 6) -> None:
     """1. Configure `huggingface_hub` HTTP sessions with `Connection: close` + `POST` retry so
           local Clash proxy idle timeouts (>60s during direct S3 upload) never break `/api/complete_multipart`.
        2. Parallelize S3 presigned multipart PUT chunks using streaming `SliceFileObj` (`max_part_workers` streams)
@@ -359,7 +359,7 @@ def upload_dataset_scenes(api, plans: list[dict], repo_id: str, private: bool, t
                     repo_type="dataset",
                     operations=meta_ops,
                     commit_message=f"[{sc}] Upload COLMAP SfM, splits, masks, and metric LiDAR GT (.ply only)",
-                    num_threads=2,
+                    num_threads=1,
                 ),
             )
         else:
@@ -459,7 +459,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=init_ops,
                     commit_message=f"[{sc}] Upload Initial (100k) base 3DGS checkpoint",
-                    num_threads=2,
+                    num_threads=1,
                 ),
             )
         else:
@@ -490,7 +490,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=upd_ops,
                     commit_message=f"[{sc}] Upload Continual Full (30k) 3DGS checkpoint & Chrono-Solar pyramid",
-                    num_threads=2,
+                    num_threads=1,
                 ),
             )
         else:
@@ -529,7 +529,7 @@ def main() -> int:
 
     px = auto_configure_proxy(args.proxy)
     print(f"[Network] Proxy={px}, NO_PROXY={os.environ.get('NO_PROXY')}", flush=True)
-    install_resilient_hf_http_and_parallel_s3(max_part_workers=3)
+    install_resilient_hf_http_and_parallel_s3(max_part_workers=6)
 
     from huggingface_hub import HfApi
     api = HfApi(token=args.token)
