@@ -29,10 +29,11 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "0")
 
 
-def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 8) -> None:
+def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 3) -> None:
     """1. Configure `huggingface_hub` HTTP sessions with `Connection: close` + `POST` retry so
           local Clash proxy idle timeouts (>60s during direct S3 upload) never break `/api/complete_multipart`.
-       2. Parallelize S3 presigned multipart PUT chunks (`max_part_workers` concurrent streams).
+       2. Parallelize S3 presigned multipart PUT chunks using streaming `SliceFileObj` (`max_part_workers` streams)
+          so socket writes stream in 64 KB chunks without blocking `ssl.sendall`.
     """
     import requests
     from requests.adapters import HTTPAdapter
@@ -62,25 +63,26 @@ def install_resilient_hf_http_and_parallel_s3(max_part_workers: int = 8) -> None
     if hasattr(hf_lfs, "_upload_parts_iteratively"):
         def _parallel_upload_parts(operation, sorted_parts_urls: list[str], chunk_size: int) -> list[dict]:
             n_parts = len(sorted_parts_urls)
+            total_size = os.path.getsize(operation.path_or_fileobj)
             headers_out: list[dict | None] = [None] * n_parts
 
             def _put_part(part_idx: int, part_url: str) -> dict:
                 offset = part_idx * chunk_size
-                with operation.as_file() as fileobj:
-                    fileobj.seek(offset)
-                    data = fileobj.read(chunk_size)
+                read_limit = min(chunk_size, total_size - offset)
                 for attempt in range(1, 6):
                     try:
-                        resp = requests.put(part_url, data=data, timeout=(15, 300))
-                        hf_lfs.hf_raise_for_status(resp)
-                        etag = resp.headers.get("etag")
-                        if not etag:
-                            raise RuntimeError(f"Missing ETag for part {part_idx + 1}")
-                        return {"partNumber": part_idx + 1, "etag": etag}
+                        with operation.as_file() as fileobj:
+                            with hf_lfs.SliceFileObj(fileobj, seek_from=offset, read_limit=read_limit) as slice_obj:
+                                resp = hf_lfs.get_session().put(part_url, data=slice_obj, timeout=(20, 600))
+                                hf_lfs.hf_raise_for_status(resp)
+                                etag = resp.headers.get("etag")
+                                if not etag:
+                                    raise RuntimeError(f"Missing ETag for part {part_idx + 1}")
+                                return {"partNumber": part_idx + 1, "etag": etag}
                     except Exception:
                         if attempt == 5:
                             raise
-                        time.sleep(2 * attempt)
+                        time.sleep(3 * attempt)
                 raise RuntimeError("unreachable")
 
             done = 0
@@ -357,7 +359,7 @@ def upload_dataset_scenes(api, plans: list[dict], repo_id: str, private: bool, t
                     repo_type="dataset",
                     operations=meta_ops,
                     commit_message=f"[{sc}] Upload COLMAP SfM, splits, masks, and metric LiDAR GT (.ply only)",
-                    num_threads=6,
+                    num_threads=2,
                 ),
             )
         else:
@@ -457,7 +459,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=init_ops,
                     commit_message=f"[{sc}] Upload Initial (100k) base 3DGS checkpoint",
-                    num_threads=6,
+                    num_threads=2,
                 ),
             )
         else:
@@ -488,7 +490,7 @@ def upload_checkpoint_scenes(api, plans: list[dict], repo_id: str, private: bool
                     repo_type="model",
                     operations=upd_ops,
                     commit_message=f"[{sc}] Upload Continual Full (30k) 3DGS checkpoint & Chrono-Solar pyramid",
-                    num_threads=6,
+                    num_threads=2,
                 ),
             )
         else:
@@ -527,7 +529,7 @@ def main() -> int:
 
     px = auto_configure_proxy(args.proxy)
     print(f"[Network] Proxy={px}, NO_PROXY={os.environ.get('NO_PROXY')}", flush=True)
-    install_resilient_hf_http_and_parallel_s3(max_part_workers=8)
+    install_resilient_hf_http_and_parallel_s3(max_part_workers=3)
 
     from huggingface_hub import HfApi
     api = HfApi(token=args.token)
